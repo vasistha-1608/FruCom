@@ -1,22 +1,22 @@
 # [FruCom(Frugal Compute)]
 
-> **A high-performance, memory-efficient inference engine for Small Language Models (SLMs) on consumer-grade NVIDIA GPUs.**
+> **A high-performance, memory-efficient inference engine for language models on consumer-grade NVIDIA GPUs.**
 
 ## 📌 Project Overview
-**[FruCom]** is a custom-built C++/CUDA library designed to solve a specific problem: running modern industry-standard Small Language Models (SLMs) on hardware with strict memory constraints (6GB – 8GB VRAM).
+**[FruCom]** is a custom-built C++/CUDA inference engine designed to run language models — from SLMs to LLMs and LRMs — on consumer GPUs with 6-16GB VRAM.
 
 Current inference engines often prioritize data center hardware (A100/H100) or rely on heavy frameworks like PyTorch. This project aims to strip away the abstraction layers, communicating directly with the GPU to maximize token throughput and minimize memory footprint.
 
 ## 🎯 Goals & Philosophy
-* **Memory is King:** The primary constraint is fitting useful models (e.g., Phi-3, Gemma, Llama-3-8B) into limited VRAM without crashing.
-* **Speed Matters:** Inference must be interactive. I aim for low-latency token generation suitable for real-time chat.
-* **Zero-Dependency Core:** The core runtime is built on raw C++ and CUDA. I avoided heavy dependencies like Torch or TensorFlow in the production build.
-* **Educational & Experimental:** A "from scratch" approach to understanding the systems engineering behind LLM inference.
+* **Memory is King:** The primary constraint is fitting useful models (Phi-3, Gemma, Llama-3, DeepSeek-R1-distill) into limited VRAM.
+* **Speed Matters:** Inference must be interactive — low-latency token generation for real-time chat.
+* **Zero-Dependency Core:** Raw C++ and CUDA. No PyTorch, no TensorFlow, no ONNX runtime.
+* **Quantization-First:** 4-bit and 8-bit quantization to fit 7B-14B models on 6-8GB GPUs.
 
 ## 🛠️ Tech Stack
 * **Language:** C++ (Host logic), CUDA (Device kernels)
 * **Build System:** CMake
-* **Target Hardware:** NVIDIA GPUs (Ampere/Ada Lovelace architectures preferred) with 6GB+ VRAM.
+* **Target Hardware:** NVIDIA GPUs (Ampere/Ada Lovelace) with 6-16GB VRAM.
 * **Supported OS:** Linux & Windows
 
 ## 👥 Target Audience
@@ -25,25 +25,29 @@ Current inference engines often prioritize data center hardware (A100/H100) or r
 * **Systems Engineers:** Developers looking to understand the low-level implementation of Transformer inference.
 
 ## 🗺️ Roadmap
-### Phase 1: Foundations (Current Focus)
-- [ ] Define project architecture and requirements.
-- [ ] Implement Safetensors model loader (C++).
-- [ ] Basic memory management and VRAM allocation strategies.
+### Phase 1: Foundations
+- [x] Define project architecture and requirements.
+- [x] Implement Safetensors model loader (C++, mmap, multi-shard).
+- [x] GPU Tensor class with host/device transfers.
+- [x] Model config parsing (Hugging Face config.json).
+- [x] Structured weight loading for Phi-3 (all layers to GPU).
 
-### Phase 2: The Core
-- [ ] Implement FP16 matrix multiplication kernels in CUDA.
-- [ ] Implement Transformer blocks (Attention, FeedForward, RMSNorm).
-- [ ] Validating inference on "Tiny" models (e.g., Phi-3 Mini).
+### Phase 2: The Core (Current Focus)
+- [ ] Tokenizer (SentencePiece BPE).
+- [ ] Core CUDA kernels (matmul, RMSNorm, RoPE, SiLU, softmax).
+- [ ] Transformer forward pass (attention + MLP).
+- [ ] End-to-end inference on Phi-3 Mini.
 
 ### Phase 3: Optimization & Scale
-- [ ] KV Cache management for longer context windows.
-- [ ] Integration of Python/Triton bindings for rapid prototyping.
-- [ ] Support for 4-bit Quantization (to fit 7B/8B models on <8GB VRAM).
+- [ ] KV Cache for autoregressive generation.
+- [ ] 4-bit / 8-bit quantization (fit 7B+ models on 6-8GB VRAM).
+- [ ] Speculative decoding.
+- [ ] Support for additional architectures (Llama, Gemma, DeepSeek).
 
 ## ⚠️ Scope & Limitations
-* **Inference Only:** This library does not support model training or fine-tuning.
-* **Single GPU:** Optimized for single-card setups; multi-GPU distributed inference is out of scope.
-* **NVIDIA Only:** Current support is strictly for CUDA-enabled devices.
+* **Inference Only:** No training or fine-tuning.
+* **Single GPU:** Optimized for single-card setups (6-16GB VRAM).
+* **NVIDIA Only:** CUDA-enabled devices. No CPU, AMD, or Intel GPU support currently.
 
 ## 🤝 Contributing
 This project is currently in the **Pre-Alpha / Architecture** phase. We are laying the groundwork before writing the core kernels.

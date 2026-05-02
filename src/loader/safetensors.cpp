@@ -121,6 +121,19 @@ namespace loader {
         return static_cast<void*>(base + info.data_offset);
     }
 
+    bool SafeTensorsLoader::has_tensor(const std::string& name) const {
+        return metadata_.find(name) != metadata_.end();
+    }
+
+    std::vector<std::string> SafeTensorsLoader::tensor_names() const {
+        std::vector<std::string> names;
+        names.reserve(metadata_.size());
+        for (const auto& [name, _] : metadata_) {
+            names.push_back(name);
+        }
+        return names;
+    }
+
     void SafeTensorsLoader::debug_print_info() const {
         std::cout << "=== Loaded " << metadata_.size() << " Tensors ===" << std::endl;
         

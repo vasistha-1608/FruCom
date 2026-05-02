@@ -34,9 +34,10 @@ namespace loader {
 
 
     public:
-        
         ~SafeTensorsLoader();
         void* get_tensor_data(const std::string& name);
+        bool has_tensor(const std::string& name) const;
+        std::vector<std::string> tensor_names() const;
 
     private:
         void* mapped_ptr_ = nullptr; 
