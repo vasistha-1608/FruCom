@@ -1,62 +1,43 @@
-#include "core/loader/safetensors.h"
-#include "core/tensor.h"
+#include "core/model/config.h"
+#include "core/model/phi3.h"
 #include <iostream>
-#include <vector>
 #include <filesystem>
 #include "core/ops/ops.h"
 
 namespace fs = std::filesystem;
 
-int main() {
-    std::cout << "FruCom Engine: Initializing Loader..." << std::endl;
-
-    core::loader::SafeTensorsLoader loader;
-    
-    
-    std::string model_path = "../models/model-00001-of-00002.safetensors";
-    
-  
-    if (!loader.load_header(model_path)) return -1;
-
-    std::string weight_name = "model.layers.0.input_layernorm.weight";
-    auto info = loader.get_tensor_info(weight_name);
-    void* cpu_weights = loader.get_tensor_data(weight_name);
-
-    if (!cpu_weights) {
-        std::cerr << "Could not find " << weight_name << std::endl;
-        return -1;
+int main(int argc, char* argv[]) {
+    std::string model_dir = "../models";
+    if (argc > 1) {
+        model_dir = argv[1];
     }
 
-    int hidden_dim = info.shape[0]; 
-    int batch_size = 1;
+    std::cout << "FruCom Inference Engine v0.3.0" << std::endl;
+    std::cout << "Model directory: " << model_dir << std::endl;
 
-    std::cout << "Loaded Weights: " << weight_name << " [" << hidden_dim << "]" << std::endl;
+    std::string config_path = model_dir + "/config.json";
+    if (!fs::exists(config_path)) {
+        std::cerr << "Config not found: " << config_path << std::endl;
+        std::cerr << "Expected a Hugging Face model directory with config.json" << std::endl;
+        std::cerr << "  and .safetensors weight files." << std::endl;
+        std::cerr << "Usage: " << argv[0] << " <model_directory>" << std::endl;
+        return 1;
+    }
 
-    
-    core::Tensor weight_tensor({hidden_dim}, core::DType::FLOAT16, "ln_weights");
-    core::Tensor input_tensor({batch_size, hidden_dim}, core::DType::FLOAT16, "input");
-    core::Tensor output_tensor({batch_size, hidden_dim}, core::DType::FLOAT16, "output");
+    auto config = core::model::ModelConfig::from_json(config_path);
+    std::cout << "Config loaded: " << config.num_hidden_layers << " layers, "
+              << "hidden_size=" << config.hidden_size << ", "
+              << "vocab_size=" << config.vocab_size << std::endl;
 
-
-    weight_tensor.to_device(cpu_weights, info.data_size);
-
-    std::vector<uint16_t> host_input(hidden_dim, 0x3C00); 
-    input_tensor.to_device(host_input.data(), hidden_dim * 2);
-
- 
-    std::cout << "Running FP16 RMSNorm..." << std::endl;
-    core::ops::rms_norm(output_tensor, input_tensor, weight_tensor);
-
- 
-    std::vector<uint16_t> result(5);
-    output_tensor.to_host(result.data(), 5 * 2);
-
-    std::cout << "Result (First 5 raw hex values): ";
-    for (auto v : result) {
-        std::cout << std::hex << v << " ";
+    core::model::Phi3Model model(config);
+    if (!model.load_weights(model_dir)) {
+        std::cerr << "Failed to load model weights." << std::endl;
+        return 1;
     }
     std::cout << std::dec << std::endl;
 
+    std::cout << "\nAll weights loaded to GPU. Ready for inference (Milestone 2+)."
+              << std::endl;
     return 0;
 
 }

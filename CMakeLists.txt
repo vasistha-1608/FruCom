@@ -13,11 +13,10 @@ set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} --use_fast_math")
 include_directories(include)
 
 
-file(GLOB_RECURSE CUDA_SOURCES "src/kernels/*.cu")
+file(GLOB_RECURSE KERNEL_SOURCES "src/kernels/*.cu")
 set(CUDA_SOURCES
     ${KERNEL_SOURCES}
-    src/core/tensor.cu 
-    src/kernels/rmsnorm.cu        
+    src/core/tensor.cu
 )
 file(GLOB_RECURSE CPP_SOURCES "src/memory/*.cpp" "src/ops/*.cpp" "src/model/*.cpp" "src/loader/*.cpp" "src/common/*.cpp")
 
