@@ -50,6 +50,9 @@ private:
 
     std::vector<std::string> find_shard_files(const std::string& model_dir);
 
+    // Every tensor name this model needs, in load order.
+    std::vector<std::string> expected_tensor_names() const;
+
     size_t total_params_ = 0;
     size_t total_bytes_ = 0;
 };
